@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이모티콘 생성기 - 카카오톡 이모티콘 제작 도구</title>
+    <meta name="description" content="AI를 활용하여 카카오톡 이모티콘을 쉽고 빠르게 생성하세요">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- 헤더 -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo" id="appLogo">
+                <svg class="logo-icon-svg" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                    <!-- 카카오톡 말풍선 -->
+                    <path
+                        d="M24 6C12.954 6 4 13.163 4 22c0 5.533 3.614 10.385 9.054 13.197l-1.736 6.445a.75.75 0 001.132.786l7.52-4.85C21.274 37.856 22.62 38 24 38c11.046 0 20-7.163 20-16S35.046 6 24 6z"
+                        fill="#FEE500" />
+                    <!-- 말풍선 속 눈 -->
+                    <ellipse cx="17" cy="21" rx="2.5" ry="3" fill="#3C1E1E" />
+                    <ellipse cx="31" cy="21" rx="2.5" ry="3" fill="#3C1E1E" />
+                    <!-- 웃는 입 -->
+                    <path d="M19 27c0 0 2 3 5 3s5-3 5-3" stroke="#3C1E1E" stroke-width="2" stroke-linecap="round"
+                        fill="none" />
+                </svg>
+                <span class="logo-text">이모티콘 생성기</span>
+            </h1>
+        </div>
+        <div class="header-right">
+            <div class="api-key-section">
+                <input type="password" id="apiKeyInput" class="api-key-input" placeholder="Gemini API Key 입력">
+                <button id="toggleApiKey" class="btn-icon" title="API Key 보기/숨기기">
+                    👁️
+                </button>
+                <button id="saveApiKey" class="btn-save">저장</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <div class="main-container">
+        <!-- 좌측 사이드바 -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <h3 class="section-title">📸 캐릭터 생성</h3>
+
+                <!-- 탭 버튼 -->
+                <div class="character-method-tabs">
+                    <button class="method-tab active" id="tabAiConvert" data-method="ai">
+                        🐕 사진 → AI 캐릭터화
+                    </button>
+                    <button class="method-tab" id="tabUpload" data-method="upload">
+                        🎨 내 캐릭터 업로드
+                    </button>
+                </div>
+
+                <!-- AI 캐릭터화 패널 (기존 캐릭터 생성 UI) -->
+                <div class="method-panel active" id="panelAiConvert">
+                    <div class="character-creator">
+                        <!-- 사진 업로드 영역 -->
+                        <div class="upload-area" id="uploadArea">
+                            <input type="file" id="photoInput" accept="image/*" hidden>
+                            <div class="upload-placeholder" id="uploadPlaceholder">
+                                <span class="upload-icon">📷</span>
+                                <p>사진 업로드</p>
+                            </div>
+                            <img id="uploadPreview" class="upload-preview" alt="업로드된 이미지">
+                        </div>
+
+                        <!-- 변환 버튼 (화살표) -->
+                        <button id="convertCharacter" class="btn-convert" disabled>
+                            <span class="convert-text">변환</span>
+                            <span class="convert-arrow">→</span>
+                        </button>
+
+                        <!-- 생성된 캐릭터 결과 -->
+                        <div class="character-result" id="characterResult">
+                            <div class="character-placeholder" id="characterPlaceholder">
+                                <span>🎭</span>
+                                <p>캐릭터</p>
+                            </div>
+                            <img id="sidebarCharacterImage" class="character-result-image" alt="생성된 캐릭터">
+                            <button id="downloadSidebarCharacter" class="btn-download-small hidden">📥</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 내 캐릭터 업로드 패널 -->
+                <div class="method-panel" id="panelUpload">
+                    <div class="mini-upload-area large" id="characterUploadArea">
+                        <input type="file" id="characterImageInput" accept="image/*" hidden>
+                        <div class="mini-upload-placeholder" id="characterUploadPlaceholder">
+                            <span>🎭</span>
+                            <p>캐릭터 이미지 업로드</p>
+                        </div>
+                        <img id="characterUploadPreview" class="mini-upload-preview" alt="캐릭터 이미지">
+                        <button id="removeCharacterImage" class="btn-remove-mini hidden">✕</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="section-title">🎨 이모티콘 설정</h3>
+
+                <div class="form-group">
+                    <label for="emoticonCount">이모티콘 갯수</label>
+                    <input type="number" id="emoticonCount" class="form-input" value="12" min="1" max="48"
+                        placeholder="생성할 이모티콘 갯수">
+                </div>
+
+                <div class="form-group">
+                    <label for="emoticonConcept">이모티콘 컨셉</label>
+                    <textarea id="emoticonConcept" class="form-textarea" placeholder="예: 귀여운 일상, 직장인의 하루, 연인 사이 대화..."
+                        rows="3"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="customBubbleTexts">말풍선 문구 (선택)</label>
+                    <textarea id="customBubbleTexts" class="form-textarea"
+                        placeholder="직접 입력 시 쉼표로 구분&#10;예: 안녕!, 좋아요~, 화이팅!&#10;(비워두면 AI가 자동 생성)" rows="3"></textarea>
+                </div>
+
+                <button id="generateEmoticons" class="btn-generate">
+                    🚀 이모티콘 생성
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="section-title">ℹ️ 카카오톡 규격</h3>
+                <div class="info-box">
+                    <p>• 크기: 360×360px</p>
+                    <p>• 형식: PNG (투명 배경)</p>
+                    <p>• 용량: 150KB 이하</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 우측 메인 프레임 -->
+        <main class="main-frame">
+            <!-- 초기 상태 -->
+            <div id="initialState" class="initial-state">
+                <div class="welcome-message">
+                    <span class="welcome-icon">🎉</span>
+                    <h2>카카오톡 이모티콘을 만들어보세요!</h2>
+                    <p>1. 좌측에서 사진을 업로드하고 캐릭터로 변환하세요</p>
+                    <p>2. 이모티콘 갯수와 컨셉을 설정하세요</p>
+                    <p>3. 생성 버튼을 눌러 이모티콘을 만드세요</p>
+                </div>
+            </div>
+
+            <!-- 로딩 상태 -->
+            <div id="loadingState" class="loading-state hidden">
+                <div class="loading-spinner"></div>
+                <p class="loading-text">이모티콘 생성 중...</p>
+                <p class="loading-progress" id="loadingProgress">0 / 0</p>
+            </div>
+
+            <!-- 캐릭터 미리보기 -->
+            <div id="characterSection" class="character-section hidden">
+                <h3 class="section-header">
+                    <span>🎭 생성된 캐릭터</span>
+                    <button id="downloadCharacter" class="btn-download">
+                        📥 캐릭터 다운로드
+                    </button>
+                </h3>
+                <div class="character-preview">
+                    <img id="characterImage" alt="생성된 캐릭터">
+                </div>
+            </div>
+
+            <!-- 이모티콘 그리드 -->
+            <div id="emoticonsSection" class="emoticons-section hidden">
+                <h3 class="section-header">
+                    <span>😄 생성된 이모티콘</span>
+                    <button id="downloadAll" class="btn-download">
+                        📦 전체 다운로드 (ZIP)
+                    </button>
+                </h3>
+                <div id="emoticonsGrid" class="emoticons-grid">
+                    <!-- 이모티콘들이 동적으로 추가됨 -->
+                </div>
+
+                <!-- 카카오톡 이모티콘 제안 버튼 -->
+                <div class="proposal-section">
+                    <button id="showProposalGuide" class="btn-proposal">
+                        💡 카카오톡 이모티콘 제안 방법
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 카카오톡 이모티콘 제안 가이드 모달 -->
+    <div id="proposalModal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>💡 카카오톡 이모티콘 제안 방법</h2>
+                <button class="modal-close" id="closeProposalModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="guide-section">
+                    <h3>📋 제안 전 준비물</h3>
+                    <ul>
+                        <li>이모티콘 이미지 <strong>24~32개</strong> (360×360px, PNG)</li>
+                        <li>메인 이미지 1개 (240×240px)</li>
+                        <li>탭 이미지 1개 (96×74px)</li>
+                        <li>각 파일 <strong>150KB 이하</strong></li>
+                    </ul>
+                </div>
+
+                <div class="guide-section">
+                    <h3>🚀 제안 순서</h3>
+                    <ol>
+                        <li>
+                            <strong>이모티콘 스튜디오 접속</strong>
+                            <p><a href="https://emoticonstudio.kakao.com" target="_blank">emoticonstudio.kakao.com</a>
+                                접속</p>
+                        </li>
+                        <li>
+                            <strong>카카오 계정 로그인</strong>
+                            <p>카카오 계정으로 로그인 후 작가 등록</p>
+                        </li>
+                        <li>
+                            <strong>새 이모티콘 제안</strong>
+                            <p>'새 이모티콘 제안' 버튼 클릭</p>
+                        </li>
+                        <li>
+                            <strong>이모티콘 유형 선택</strong>
+                            <p>멈춰있는/움직이는/빅 이모티콘 중 선택</p>
+                        </li>
+                        <li>
+                            <strong>이미지 업로드</strong>
+                            <p>메인, 탭, 본편 이미지 순서대로 업로드</p>
+                        </li>
+                        <li>
+                            <strong>정보 입력</strong>
+                            <p>이모티콘 제목, 작가명, 설명 입력</p>
+                        </li>
+                        <li>
+                            <strong>제안 완료</strong>
+                            <p>모든 정보 확인 후 제안 제출!</p>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="guide-section">
+                    <h3>⏰ 심사 기간</h3>
+                    <p>제안 후 <strong>약 4~8주</strong> 소요<br>
+                        승인 시 이메일/카카오톡으로 안내</p>
+                </div>
+
+                <div class="guide-section">
+                    <h3>💰 수익 분배</h3>
+                    <p>판매 수익의 <strong>최대 50%</strong>를 작가가 받음</p>
+                </div>
+
+                <div class="guide-section tips">
+                    <h3>✨ 승인률 높이는 팁</h3>
+                    <ul>
+                        <li>캐릭터 일관성 유지하기</li>
+                        <li>다양한 감정 표현 포함하기</li>
+                        <li>트렌디한 말풍선 문구 사용하기</li>
+                        <li>고퀄리티 이미지로 제출하기</li>
+                        <li>기존 작품을 표절하지 않기</li>
+                    </ul>
+                </div>
+
+                <!-- AI 생성 제안 정보 -->
+                <div class="guide-section proposal-info">
+                    <h3>🤖 AI 추천 제안 정보</h3>
+                    <div id="proposalInfoContent">
+                        <p class="proposal-hint">이모티콘 생성 후 자동으로 제안 정보가 생성됩니다.</p>
+                    </div>
+                    <button id="generateProposalInfo" class="btn-generate-proposal">
+                        ✨ 제안 정보 생성하기
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="https://emoticonstudio.kakao.com" target="_blank" class="btn-studio">
+                    🎨 이모티콘 스튜디오 바로가기
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 알림 -->
+    <div id="toast" class="toast"></div>
+
+    <!-- JSZip CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
